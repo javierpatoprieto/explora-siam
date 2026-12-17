@@ -6,7 +6,7 @@
         "subtitulo": "Con nosotros no sólo vas a conocer Tailandia en moto, vas a conocer cómo vive su gente, sus costumbres, qué comen...Quiero que vuelvas a casa habiendo descubierto una cultura nueva.",
         "botonPrimario": "Más información.",
         "microcopy": "",
-        "botonSecundario": "Ver la ruta",
+        "botonSecundario": "Ver los detalles de la ruta",
         "poster": "../src/assets/img/moto-curva-169.jpg",
         "posterMovil": "../src/assets/img/moto-curva-45.jpg",
         "videoMp4": "https://media.explorasiam.com/130775.mp4",
@@ -41,7 +41,7 @@
         "bloques": [
             {
                 "titulo": "Así viajamos nosotros.",
-                "texto": "Nos vamos a Tailandia para volver con una nueva perspectiva, aprendemos de cada experiencia y saboreamos todo lo que va llegando (Que no va a ser poco). Cada vivencia pasa a través de nosotros dejando una sensación y un recuerdo de dónde hemos estado. Viajar es el instrumento para crecer y avanzar..."
+                "texto": "Nos vamos a Tailandia para volver con una nueva perspectiva, aprendiendo de cada experiencia y saboreando todo lo que va llegando (Que no va a ser poco). Cada vivencia pasará a través de nosotros dejando una sensación y un recuerdo de dónde hemos estado. Viajar es el instrumento para crecer y avanzar..."
             },
             {
                 "titulo": "¿Y si te digo que conocer un país en moto es totalmente distinto?",
