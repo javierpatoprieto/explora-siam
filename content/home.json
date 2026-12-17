@@ -2,7 +2,7 @@
     "hero": {
         "badge": "Ruta en moto · Norte de Tailandia",
         "titulo": "Descubre rodando en moto la Tailandia",
-        "destacado": "que pocos llegan a conocer.",
+        "destacado": "que no todos llegan a conocer.",
         "subtitulo": "Con nosotros no sólo vas a conocer Tailandia en moto, vas a conocer cómo vive su gente, sus costumbres, qué comen...Quiero que vuelvas a casa habiendo descubierto una cultura nueva.",
         "botonPrimario": "Más información.",
         "microcopy": "",
@@ -371,8 +371,8 @@
         ]
     },
     "cifrasTexto": {
-        "titulo": "Viajar te acerca a lugares, personas y momentos que no salen en el paquete.",
-        "texto": "Bangkok como se vive, las linternas de Chiang Rai, un amanecer sobre un mar de nubes y seis días de curvas por el norte. En un grupo pequeño y a un ritmo que deja sitio a lo que pase."
+        "titulo": "",
+        "texto": ""
     },
     "statement": {
         "frase": "No solo es viajar y hacer check en una lista de destinos: Es volver a casa con una versión distinta de tí que ha superado la barrera del miedo a lo desconocido. \r\nAhora has cumplido tu sueño de visitar este país y has comprendido otra cultura. Eso te hace crecer.",
