@@ -94,7 +94,7 @@ const jsonLd = [
         {b.id === 'ventajas' && <Ventajas v={home.ventajas} />}
         {b.id === 'fundador' && <Fundador site={site} f={home.fundador} />}
         {b.id === 'incluye' && <Incluye site={site} inc={home.incluye} />}
-        {b.id === 'testimonios' && testimonios.length > 0 && <Testimonios t={home.testimonios} items={testimonios} />}
+        {b.id === 'testimonios' && testimonios.length > 0 && <Testimonios site={site} t={home.testimonios} items={testimonios} />}
         {b.id === 'faq' && <Faq site={site} faq={home.faq} items={faqs} />}
         {b.id === 'cta' && <Cta site={site} cta={home.cta} />}
       </Fragment>

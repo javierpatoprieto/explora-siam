@@ -16,6 +16,7 @@
     <a href="?s=fotos" class="<?= $seccion === 'fotos' ? 'on' : '' ?>">Fotos</a>
     <a href="?s=videos" class="<?= $seccion === 'videos' ? 'on' : '' ?>">Vídeos</a>
     <a href="?s=viaje" class="<?= $seccion === 'viaje' ? 'on' : '' ?>">Viaje</a>
+    <a href="?s=comentarios" class="<?= $seccion === 'comentarios' ? 'on' : '' ?>">Comentarios</a>
     <a href="?s=preguntas" class="<?= $seccion === 'preguntas' ? 'on' : '' ?>">Preguntas</a>
     <a href="?s=secciones" class="<?= $seccion === 'secciones' ? 'on' : '' ?>">Secciones</a>
   </nav>
@@ -191,6 +192,110 @@
     <div class="guardar"><button class="btn" type="submit">Guardar cambios</button></div>
   </form>
 
+<?php elseif ($seccion === 'comentarios'):
+  $verBloque = false;
+  foreach (orden_secciones(leer_json(SECCIONES)) as $s) {
+      if ($s['id'] === 'testimonios') {
+          $verBloque = $s['mostrar'];
+      }
+  }
+  $enlaceResenas = valor($sitio['datos'], 'resenasGoogle'); ?>
+  <h1>Comentarios de viajeros</h1>
+  <p class="guia">Lo que cuentan los que ya han ido. Puedes escribirlos a mano o copiar el texto de una reseña: abre tus reseñas de Google, copia lo que escribió esa persona y pégalo aquí con su nombre. Si lo haces, marca la casilla «viene de una reseña de Google» y la web lo dirá, con enlace a tus reseñas: así se nota que son de verdad.</p>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+    <input type="hidden" name="accion" value="comentarios">
+    <fieldset>
+      <legend>Dónde están tus reseñas</legend>
+      <label>
+        <span>Enlace a tus reseñas de Google (vacío para no enseñarlo)</span>
+        <input type="text" name="resenas" value="<?= e($enlaceResenas) ?>" placeholder="https://g.page/r/...">
+      </label>
+      <p class="guia">Lo encuentras en tu Perfil de Empresa de Google, en «Pedir reseñas»: ese enlace vale. Debajo de los comentarios aparecerá «Ver todas las reseñas en Google».</p>
+      <label class="fila">
+        <input type="hidden" name="mostrar_bloque" value="<?= $verBloque ? '1' : '0' ?>">
+        <input type="checkbox" onchange="this.previousElementSibling.value = this.checked ? '1' : '0'" <?= $verBloque ? 'checked' : '' ?>>
+        <span>Enseñar los comentarios en la portada</span>
+      </label>
+      <?php if (!$comentarios): ?><p class="guia">Ahora mismo no hay ninguno: aunque lo enciendas, el bloque no se verá hasta que haya al menos uno.</p><?php endif; ?>
+    </fieldset>
+    <?php foreach ($comentarios as $c):
+        $a = $c['archivo'];
+        $d = $c['datos'];
+        $env = ($aviso[0] ?? '') === 'mal' ? ($_POST['c'][$a] ?? null) : null; ?>
+      <fieldset>
+        <legend><?= e((string) ($d['nombre'] ?? $a)) ?></legend>
+        <?php if (!empty($d['foto'])): ?>
+          <p><img src="?foto=<?= e(rawurlencode(basename((string) $d['foto']))) ?>" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:10px"></p>
+        <?php endif; ?>
+        <label>
+          <span>Lo que dice</span>
+          <textarea name="c[<?= e($a) ?>][cita]"><?= e((string) ($env['cita'] ?? $d['cita'] ?? '')) ?></textarea>
+        </label>
+        <label>
+          <span>Nombre</span>
+          <input type="text" name="c[<?= e($a) ?>][nombre]" value="<?= e((string) ($env['nombre'] ?? $d['nombre'] ?? '')) ?>">
+        </label>
+        <label>
+          <span>Ciudad</span>
+          <input type="text" name="c[<?= e($a) ?>][ciudad]" value="<?= e((string) ($env['ciudad'] ?? $d['ciudad'] ?? '')) ?>">
+        </label>
+        <label>
+          <span>Viaje</span>
+          <input type="text" name="c[<?= e($a) ?>][viaje]" value="<?= e((string) ($env['viaje'] ?? $d['viaje'] ?? '')) ?>">
+        </label>
+        <label>
+          <span>Fecha (por ejemplo: febrero de 2027)</span>
+          <input type="text" name="c[<?= e($a) ?>][fecha]" value="<?= e((string) ($env['fecha'] ?? $d['fecha'] ?? '')) ?>">
+        </label>
+        <label>
+          <span><?= !empty($d['foto']) ? 'Cambiar la foto' : 'Foto (si la tienes)' ?></span>
+          <input type="file" name="foto_<?= e(md5($a)) ?>" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label>
+          <span>Orden</span>
+          <input type="number" name="c[<?= e($a) ?>][orden]" value="<?= e((string) ($env['orden'] ?? $d['orden'] ?? 99)) ?>" min="1">
+        </label>
+        <label class="fila">
+          <input type="checkbox" name="c[<?= e($a) ?>][google]" <?= ($env !== null ? isset($env['google']) : ($d['origen'] ?? '') === 'google') ? 'checked' : '' ?>>
+          <span>Viene de una reseña de Google</span>
+        </label>
+        <button class="btn claro" type="submit" name="borrar" value="<?= e($a) ?>" onclick="return confirm('¿Seguro que quieres borrar este comentario?')">Borrar este comentario</button>
+      </fieldset>
+    <?php endforeach; ?>
+    <fieldset>
+      <legend>Añadir un comentario</legend>
+      <label>
+        <span>Lo que dice</span>
+        <textarea name="nuevo[cita]"></textarea>
+      </label>
+      <label>
+        <span>Nombre</span>
+        <input type="text" name="nuevo[nombre]" value="">
+      </label>
+      <label>
+        <span>Ciudad</span>
+        <input type="text" name="nuevo[ciudad]" value="">
+      </label>
+      <label>
+        <span>Viaje</span>
+        <input type="text" name="nuevo[viaje]" value="">
+      </label>
+      <label>
+        <span>Fecha (por ejemplo: febrero de 2027)</span>
+        <input type="text" name="nuevo[fecha]" value="">
+      </label>
+      <label>
+        <span>Foto (si la tienes)</span>
+        <input type="file" name="foto_nuevo" accept="image/jpeg,image/png,image/webp">
+      </label>
+      <label class="fila">
+        <input type="checkbox" name="nuevo[google]">
+        <span>Viene de una reseña de Google</span>
+      </label>
+    </fieldset>
+    <div class="guardar"><button class="btn" type="submit">Guardar cambios</button></div>
+  </form>
 <?php elseif ($seccion === 'preguntas'): ?>
   <h1>Preguntas frecuentes</h1>
   <p class="guia">Cambia el texto de cualquier pregunta, añade las que quieras o quita las que sobren. Las marcadas como «en la portada» salen también en la home; el resto, solo en la página de preguntas. El número de orden decide en qué orden aparecen.</p>

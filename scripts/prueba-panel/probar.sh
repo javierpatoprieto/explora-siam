@@ -90,6 +90,26 @@ contiene "la nueva aparece en la lista" "¿Se puede pagar a plazos?" "$(pagina "
 guardar preguntas -d "borrar=se-puede-pagar-a-plazos.json"
 if [ -f "$CONTENIDO/faqs/se-puede-pagar-a-plazos.json" ]; then falla "no borra la pregunta"; else ok "borra la pregunta"; fi
 
+echo "== Comentarios =="
+for s in comentarios; do
+  html=$(pagina "?s=$s")
+  contiene "pantalla $s" "<h1" "$html"
+  sin_avisos "pantalla $s" "$html"
+done
+guardar comentarios -d "nuevo[cita]=Volvería mañana mismo." -d "nuevo[nombre]=Marta" -d "nuevo[ciudad]=Bilbao" -d "nuevo[google]=1"
+if [ -f "$CONTENIDO/testimonios/marta.json" ]; then ok "crea el comentario nuevo"; else falla "no crea el comentario nuevo"; fi
+comprobar "guarda de quién viene" "$(dato "$CONTENIDO/testimonios/marta.json" origen)" "google"
+contiene "el nuevo aparece en la lista" "Volvería mañana mismo." "$(pagina "?s=comentarios")"
+guardar comentarios -d "c[marta.json][cita]=Volvería mañana mismo, pero con más días." -d "c[marta.json][nombre]=Marta" -d "c[marta.json][ciudad]=Bilbao" -d "c[marta.json][orden]=1"
+comprobar "cambia el texto" "$(dato "$CONTENIDO/testimonios/marta.json" cita)" "Volvería mañana mismo, pero con más días."
+comprobar "desmarcar Google se guarda" "$(dato "$CONTENIDO/testimonios/marta.json" origen)" ""
+guardar comentarios -d "resenas=https://g.page/r/prueba" -d "mostrar_bloque=1"
+comprobar "guarda el enlace a las reseñas" "$(dato "$CONTENIDO/site.json" resenasGoogle)" "https://g.page/r/prueba"
+encendido=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); print('si' if any(x['id']=='testimonios' and x['mostrar'] for x in d['orden']) else 'no')" "$CONTENIDO/secciones.json")
+comprobar "enciende el bloque en la portada" "$encendido" "si"
+guardar comentarios -d "borrar=marta.json"
+if [ -f "$CONTENIDO/testimonios/marta.json" ]; then falla "no borra el comentario"; else ok "borra el comentario"; fi
+
 echo "== Secciones =="
 guardar secciones -d "mostrar[manifiesto]=1"
 comprobar "guarda las 12 secciones" "$(dato "$CONTENIDO/secciones.json" orden.cuantos)" "12"
