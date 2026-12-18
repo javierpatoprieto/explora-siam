@@ -483,7 +483,7 @@ function listas_editables(): array
 function listas_viaje(): array
 {
     return [
-        ['itinerario', 'Etapas del viaje', ['dia' => 0, 'titulo' => '', 'texto' => '']],
+        ['itinerario', 'Etapas del viaje', ['dia' => 0, 'titulo' => '', 'texto' => '', 'destino' => '']],
         ['landing', 'Bloques de texto de la página del viaje', ['titulo' => '', 'texto' => '']],
         ['highlights', 'Puntos fuertes', 'texto'],
     ];
@@ -834,6 +834,7 @@ function nombre_campo(string $camino): string
 {
     $palabras = [
         'titulo' => 'Titular',
+        'destino' => 'A dónde lleva la foto (vacío: la página del viaje · escribe ruta: el bloque de la ruta en moto)',
         'subtitulo' => 'Subtítulo',
         'texto' => 'Texto',
         'etiqueta' => 'Etiqueta',
