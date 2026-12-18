@@ -30,6 +30,7 @@ const SITIO = 'content/site.json';
 const IMGS = 'src/assets/img';
 const TEXTOS_FOTOS = 'content/fotos.json';
 const FAQS = 'content/faqs';
+const COMENTARIOS = 'content/testimonios';
 const SECCIONES = 'content/secciones.json';
 const VIDEOS = 'public/video';
 
@@ -652,6 +653,196 @@ function guardar_secciones(): array
         : ['mal', 'No se pudo guardar: ' . $err];
 }
 
+/* ----------------------------------------------------------- comentarios */
+// Los comentarios de viajeros son un archivo por comentario, como las
+// preguntas. Dani puede escribirlos a mano o copiar el texto de una reseña de
+// Google: en ese caso marca la casilla y la web lo dice, con enlace al perfil.
+
+/** Lee todos los comentarios con su sha, en el orden en que salen en la web. */
+function leer_comentarios(): array
+{
+    $lista = [];
+    foreach (listar(COMENTARIOS) as $f) {
+        $nombre = (string) ($f['name'] ?? '');
+        if (!str_ends_with($nombre, '.json')) {
+            continue;
+        }
+        $doc = leer_json(COMENTARIOS . '/' . $nombre);
+        if ($doc) {
+            $lista[] = ['archivo' => $nombre, 'datos' => $doc['datos'], 'sha' => $doc['sha']];
+        }
+    }
+    usort($lista, fn ($a, $b) => ((int) ($a['datos']['orden'] ?? 99)) <=> ((int) ($b['datos']['orden'] ?? 99)));
+    return $lista;
+}
+
+/** Nombre de archivo a partir del nombre de quien lo escribe. */
+function nombre_archivo_comentario(string $nombre, array $ocupados): string
+{
+    $base = strtolower(strtr($nombre, [
+        'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n',
+        'Á' => 'a', 'É' => 'e', 'Í' => 'i', 'Ó' => 'o', 'Ú' => 'u', 'Ñ' => 'n',
+    ]));
+    $base = trim((string) preg_replace('/[^a-z0-9]+/', '-', $base), '-');
+    $base = $base === '' ? 'comentario' : substr($base, 0, 40);
+    $archivo = $base . '.json';
+    $n = 2;
+    while (in_array($archivo, $ocupados, true)) {
+        $archivo = $base . '-' . $n++ . '.json';
+    }
+    return $archivo;
+}
+
+/** Sube la foto de un comentario, si viene una, y devuelve [ruta, error]. */
+function foto_de_comentario(string $campo): array
+{
+    if (!isset($_FILES[$campo]) || ($_FILES[$campo]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return ['', ''];
+    }
+    $guardados = $_FILES['archivo'] ?? null;
+    $_FILES['archivo'] = $_FILES[$campo];
+    [$ext, $error] = validar_foto();
+    $_FILES['archivo'] = $guardados ?? $_FILES['archivo'];
+    if ($error !== '') {
+        return ['', $error];
+    }
+    $base = (string) preg_replace('/[^a-z0-9]+/', '-', strtolower(pathinfo((string) $_FILES[$campo]['name'], PATHINFO_FILENAME)));
+    $base = trim(substr($base, 0, 30), '-');
+    $nombre = ($base !== '' ? $base : 'comentario') . '-' . date('ymdHis') . '.' . $ext;
+    [$ok, $err] = guardar_archivo(IMGS . '/' . $nombre, (string) file_get_contents($_FILES[$campo]['tmp_name']), null, 'Panel: foto del comentario ' . $nombre);
+    return $ok ? ['../../src/assets/img/' . $nombre, ''] : ['', $err];
+}
+
+/** Toma del formulario los datos de un comentario. */
+function datos_comentario(array $enviado, array $antes = []): array
+{
+    return [
+        'cita' => trim((string) ($enviado['cita'] ?? '')),
+        'nombre' => trim((string) ($enviado['nombre'] ?? '')),
+        'ciudad' => trim((string) ($enviado['ciudad'] ?? '')),
+        'viaje' => trim((string) ($enviado['viaje'] ?? '')),
+        'fecha' => trim((string) ($enviado['fecha'] ?? '')),
+        'origen' => isset($enviado['google']) ? 'google' : '',
+        'foto' => (string) ($antes['foto'] ?? ''),
+        'destacado' => (bool) ($antes['destacado'] ?? false),
+        'orden' => (int) ($enviado['orden'] ?? 99),
+    ];
+}
+
+/** Guarda los cambios de la sección de comentarios. Devuelve el aviso. */
+function guardar_comentarios(): array
+{
+    $comentarios = leer_comentarios();
+
+    // Borrar
+    $borrar = basename((string) ($_POST['borrar'] ?? ''));
+    if ($borrar !== '') {
+        foreach ($comentarios as $c) {
+            if ($c['archivo'] === $borrar) {
+                [$codigo, $datos] = gh('DELETE', repo() . '/contents/' . rawurlencode_ruta(COMENTARIOS . '/' . $borrar), [
+                    'message' => 'Panel: quitar el comentario ' . $borrar,
+                    'sha' => $c['sha'],
+                    'branch' => GITHUB_BRANCH,
+                ]);
+                return $codigo === 200
+                    ? ['ok', 'Comentario borrado. La web se actualiza en unos ' . MINUTOS_PUBLICACION . ' minutos.']
+                    : ['mal', 'No se pudo borrar: ' . mensaje_github($codigo, $datos)];
+            }
+        }
+        return ['mal', 'Ese comentario ya no está.'];
+    }
+
+    $cambios = 0;
+    $fallo = '';
+
+    // Enlace al perfil de reseñas y si el bloque se ve en la portada
+    $sitio = leer_json(SITIO);
+    if ($sitio && isset($_POST['resenas'])) {
+        $enlace = trim((string) $_POST['resenas']);
+        if ($enlace !== valor($sitio['datos'], 'resenasGoogle')) {
+            fijar($sitio['datos'], 'resenasGoogle', $enlace);
+            [$ok, $err] = guardar_json(SITIO, $sitio['datos'], $sitio['sha'], 'Panel: enlace a las reseñas de Google');
+            $ok ? $cambios++ : $fallo = $err;
+        }
+    }
+    if (isset($_POST['mostrar_bloque'])) {
+        [$ok, $err] = encender_seccion('testimonios', $_POST['mostrar_bloque'] === '1');
+        if (!$ok && $err !== '') {
+            $fallo = $err;
+        } elseif ($ok) {
+            $cambios++;
+        }
+    }
+
+    // Cambios en los que ya existen
+    foreach ($comentarios as $c) {
+        $enviado = $_POST['c'][$c['archivo']] ?? null;
+        if (!is_array($enviado)) {
+            continue;
+        }
+        $antes = $c['datos'];
+        $c['datos'] = datos_comentario($enviado, $antes);
+        [$foto, $errorFoto] = foto_de_comentario('foto_' . md5($c['archivo']));
+        if ($errorFoto !== '') {
+            $fallo = $errorFoto;
+            continue;
+        }
+        if ($foto !== '') {
+            $c['datos']['foto'] = $foto;
+        }
+        if ($c['datos'] === $antes) {
+            continue;
+        }
+        if ($c['datos']['cita'] === '' || $c['datos']['nombre'] === '') {
+            $fallo = 'Un comentario se ha quedado sin texto o sin nombre: ese no se ha guardado.';
+            continue;
+        }
+        [$ok, $err] = guardar_json(COMENTARIOS . '/' . $c['archivo'], $c['datos'], $c['sha'], 'Panel: comentario de ' . $c['datos']['nombre']);
+        $ok ? $cambios++ : $fallo = $err;
+    }
+
+    // Comentario nuevo
+    $nuevo = $_POST['nuevo'] ?? [];
+    if (is_array($nuevo) && trim((string) ($nuevo['cita'] ?? '')) !== '' && trim((string) ($nuevo['nombre'] ?? '')) !== '') {
+        $datos = datos_comentario($nuevo);
+        [$foto, $errorFoto] = foto_de_comentario('foto_nuevo');
+        if ($errorFoto !== '') {
+            return ['mal', $errorFoto];
+        }
+        $datos['foto'] = $foto;
+        $datos['orden'] = 1 + max([0] + array_map(fn ($c) => (int) ($c['datos']['orden'] ?? 0), $comentarios));
+        $archivo = nombre_archivo_comentario($datos['nombre'], array_column($comentarios, 'archivo'));
+        [$ok, $err] = guardar_json(COMENTARIOS . '/' . $archivo, $datos, null, 'Panel: comentario nuevo de ' . $datos['nombre']);
+        $ok ? $cambios++ : $fallo = $err;
+    }
+
+    if ($fallo !== '') {
+        return ['mal', 'No se pudo guardar: ' . $fallo];
+    }
+    return $cambios === 0
+        ? ['ok', 'No había nada que cambiar.']
+        : ['ok', 'Guardado. La web se actualiza en unos ' . MINUTOS_PUBLICACION . ' minutos.'];
+}
+
+/** Enciende o apaga una sección de la portada. Devuelve [cambiado, error]. */
+function encender_seccion(string $id, bool $encender): array
+{
+    $doc = leer_json(SECCIONES);
+    $orden = orden_secciones($doc);
+    $cambiado = false;
+    foreach ($orden as $i => $s) {
+        if ($s['id'] === $id && $s['mostrar'] !== $encender) {
+            $orden[$i]['mostrar'] = $encender;
+            $cambiado = true;
+        }
+    }
+    if (!$cambiado) {
+        return [false, ''];
+    }
+    [$ok, $err] = guardar_json(SECCIONES, ['orden' => $orden], $doc['sha'] ?? null, 'Panel: ' . ($encender ? 'enseñar' : 'esconder') . ' los comentarios');
+    return [$ok, $ok ? '' : $err];
+}
+
 /* ------------------------------------------------------------- preguntas */
 // Cada pregunta es un archivo suelto en content/faqs. Aquí se pueden cambiar,
 // añadir y borrar. Solo se guardan las que cambian, para no llenar el historial.
@@ -1137,6 +1328,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && dentro()) {
         $aviso = actualizar_panel();
     } elseif (($_POST['accion'] ?? '') === 'secciones') {
         $aviso = guardar_secciones();
+    } elseif (($_POST['accion'] ?? '') === 'comentarios') {
+        $aviso = guardar_comentarios();
     } elseif (($_POST['accion'] ?? '') === 'preguntas') {
         $aviso = guardar_preguntas();
     } elseif (($_POST['accion'] ?? '') === 'hueco') {
@@ -1375,6 +1568,7 @@ if (!$sinConexion) {
     $CAMPOS = array_merge($CAMPOS, campos_auto($home['datos'], $sitio['datos'], $CAMPOS));
 }
 $preguntas = (!$sinConexion && $seccion === 'preguntas') ? leer_preguntas() : [];
+$comentarios = (!$sinConexion && $seccion === 'comentarios') ? leer_comentarios() : [];
 $secciones = (!$sinConexion && $seccion === 'secciones') ? orden_secciones(leer_json(SECCIONES)) : [];
 // Si el panel se ha quedado atrás respecto a GitHub, se avisa para poder ponerlo al día.
 $panelViejo = (!$sinConexion && $seccion === 'secciones') ? array_keys(panel_pendiente()) : [];

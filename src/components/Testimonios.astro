@@ -1,6 +1,7 @@
 ---
 import Foto from './Foto.astro';
-const { t, items } = Astro.props;
+const { site, t, items } = Astro.props;
+const resenas = (site?.resenasGoogle ?? '').trim();
 const rot = [-6, 3, -2, 5, -4];
 ---
 <section class="tst section" id="testimonios" data-editar="textos#c-testimonios-titulo">
@@ -8,11 +9,16 @@ const rot = [-6, 3, -2, 5, -4];
   <div class="wrap tst__row" data-reveal>
     {items.map((r: any, i: number) => (
       <figure class="pol" style={`--r:${rot[i % rot.length]}deg`}>
-        <div class="pol__img">{r.data.foto && <Foto src={r.data.foto} alt="" class="cover" widths={[400, 600]} sizes="240px" />}</div>
-        <figcaption><strong>{r.data.nombre}{r.data.ciudad && `, ${r.data.ciudad}`}</strong><p>“{r.data.cita}”</p></figcaption>
+        {r.data.foto && <div class="pol__img"><Foto src={r.data.foto} alt="" class="cover" widths={[400, 600]} sizes="240px" /></div>}
+        <figcaption>
+          <strong>{r.data.nombre}{r.data.ciudad && `, ${r.data.ciudad}`}</strong>
+          <p>“{r.data.cita}”</p>
+          {r.data.origen === 'google' && <span class="pol__fuente">Reseña de Google{r.data.fecha && ` · ${r.data.fecha}`}</span>}
+        </figcaption>
       </figure>
     ))}
   </div>
+  {resenas && <p class="tst__pie" data-reveal><a href={resenas} target="_blank" rel="noopener">Ver todas las reseñas en Google →</a></p>}
 </section>
 <style>
   .tst__head { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 40px; }
@@ -23,5 +29,8 @@ const rot = [-6, 3, -2, 5, -4];
   .pol figcaption { padding: 12px 4px 0; display: flex; flex-direction: column; gap: 6px; }
   .pol strong { font-size: 14px; font-weight: 600; }
   .pol p { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .pol__fuente { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+  .tst__pie { margin: 32px 0 0; text-align: center; font-size: 14px; }
+  .tst__pie a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 760px) { .tst__row { flex-direction: column; align-items: center; gap: 12px; } .pol { margin: 0; width: min(100%, 300px); } }
 </style>
