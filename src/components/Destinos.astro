@@ -5,6 +5,12 @@ const d = salida?.data;
 // Una etapa a medio escribir (sin título) no se enseña: en el panel se puede quitar.
 const etapas = (d?.itinerario ?? []).filter((e: any) => (e?.titulo ?? '').trim() !== '').map((e: any, i: number) => ({ ...e, imagen: ruta.imagenes[i] ?? ruta.imagenes[0], pie: ruta.pies[i] ?? '', foco: ruta.focos?.[i] || '50% 50%' }));
 const sizes = ['a', 'b', 'c', 'd', 'e'];
+// A dónde lleva cada foto. Por defecto, a la página del viaje, y a su
+// encabezamiento: con #etapa-N se entraba a media página, con el titular ya
+// fuera de la pantalla. Una etapa con destino «ruta» lleva al bloque de la
+// ruta en moto de la portada, que es donde se cuenta el loop día a día.
+const aDonde = (e: any) =>
+  (e.destino ?? '').trim().toLowerCase() === 'ruta' ? '/#ruta' : `/viajes/${d.slug}`;
 // Sin etapas escritas, la sección no se queda coja: lleva a la página del viaje.
 const soloEnlace = etapas.length === 0 && !!d;
 ---
@@ -17,7 +23,7 @@ const soloEnlace = etapas.length === 0 && !!d;
   )}
   <div class:list={['wrap', 'bento', { 'bento--solo': soloEnlace }]} data-reveal>
     {etapas.map((e: any, i: number) => (
-      <a href={`/viajes/${d.slug}#etapa-${e.dia ?? i + 1}`} class:list={['tile', `tile--${sizes[i] ?? 'e'}`]}>
+      <a href={aDonde(e)} class:list={['tile', `tile--${sizes[i] ?? 'e'}`]}>
         <Foto src={e.imagen} alt="" class="cover" widths={[600, 900, 1200]} sizes="(max-width: 760px) 100vw, 40vw" style={`object-position: ${e.foco}`} />
         <div class="tile__shade"></div>
         <div class="tile__txt"><strong>{e.titulo.split(',')[0]}</strong><span>Etapa {e.dia ?? i + 1}{e.titulo.includes(',') ? ` · ${e.titulo.split(',')[1].trim()}` : ''}</span></div>

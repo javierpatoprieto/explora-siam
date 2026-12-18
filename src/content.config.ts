@@ -162,7 +162,7 @@ const salidas = defineCollection({
       highlights: z.array(z.string()).default([]),
       imagen: image(),
       descripcion: z.string(),
-      itinerario: z.array(z.object({ dia: z.number(), titulo: z.string(), texto: z.string() })).default([]),
+      itinerario: z.array(z.object({ dia: z.number(), titulo: z.string(), texto: z.string(), destino: z.string().optional().default('') })).default([]),
       landing: z.array(z.object({ titulo: z.string().optional().default(''), texto: z.string().optional().default('') })).default([]),
       orden: z.number().default(99),
       destacada: z.boolean().default(true),

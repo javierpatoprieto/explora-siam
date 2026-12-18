@@ -20,17 +20,20 @@
         {
             "dia": 1,
             "titulo": "Chiang Mai, 4 noches",
-            "texto": ""
+            "texto": "",
+            "destino": ""
         },
         {
             "dia": 2,
             "titulo": "Mae Hong Son Loop, 5 noches",
-            "texto": ""
+            "texto": "",
+            "destino": "ruta"
         },
         {
             "dia": 3,
             "titulo": "Chiang Mai, 3 noches",
-            "texto": ""
+            "texto": "",
+            "destino": ""
         }
     ],
     "orden": 1,
